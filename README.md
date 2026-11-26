@@ -3,6 +3,8 @@
 A GNOME Shell extension that plays audio through **several output devices at the same time**,
 switched from Quick Settings.
 
+<p align="center"><img src="assets/new_screenshot.png" alt="Quick Settings sound menu with Multi-Output on, two devices ticked and a balance slider under each" width="400"></p>
+
 - **1 device ticked:** a normal output switch.
 - **2+ devices ticked:** they're combined into one PipeWire sink (`multi_output`), which becomes
   the default. Every app plays through all of them at once.
