@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.multi-output" path="/org/gnome/shell/extensions/multi-output/">
+    <key name="enabled" type="b">
+      <default>false</default>
+      <summary>Whether multi-output routing is active</summary>
+    </key>
+    <key name="selected-sinks" type="as">
+      <default>[]</default>
+      <summary>Sink names (node.name) to play through</summary>
+    </key>
+    <key name="previous-sink" type="s">
+      <default>''</default>
+      <summary>Default sink to restore when multi-output is switched off</summary>
+    </key>
+  </schema>
+</schemalist>

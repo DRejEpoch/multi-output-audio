@@ -1,0 +1,9 @@
+{
+  "uuid": "multi-output-audio@extensions.local",
+  "name": "Multi-Output Audio",
+  "description": "Play audio through several output devices at the same time, from Quick Settings.\n\nTick two or more outputs and they are combined into one PipeWire sink, with a balance slider per device. Turn it off to return to your previous output.\n\nRequires PipeWire with pipewire-pulse and the pactl command (package libpulse on Arch, pulseaudio-utils on Fedora/Debian/Ubuntu).\n\nWhile the screen is locked the combined output is kept, so playback isn't interrupted.\n\nUsing EasyEffects? Add the \"output.multi_output_…\" streams to its blocklist, otherwise it captures them and the combined output goes silent.",
+  "shell-version": ["50", "51"],
+  "settings-schema": "org.gnome.shell.extensions.multi-output",
+  "url": "https://github.com/DRejEpoch/multi-output-audio",
+  "version": 1
+}
