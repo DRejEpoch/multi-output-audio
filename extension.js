@@ -23,6 +23,7 @@ Gio._promisify(Gio.Subprocess.prototype, 'communicate_utf8_async');
 const SINK_NAME = 'multi_output';
 const SINK_DESCRIPTION = 'Multi-Output';
 const ICON_NAME = 'audio-speakers-symbolic';
+const NO_CARD = 0xFFFFFFFF; // PA_INVALID_INDEX: card index of virtual sinks
 
 // Self-repair: at most this many repairs per window, so we never fight
 // another program (e.g. EasyEffects) that keeps moving our streams.
@@ -129,8 +130,10 @@ class DeviceChecklist extends PopupMenu.PopupMenuSection {
     sinks() {
         if (this._control.get_state() !== Gvc.MixerControlState.READY)
             return [];
+        // Only real devices (ones that belong to a sound card). Virtual sinks
+        // such as EasyEffects' or our own combined sink would create a loop.
         return this._control.get_sinks()
-            .filter(s => s.name !== SINK_NAME)
+            .filter(s => s.name !== SINK_NAME && s.get_card_index() !== NO_CARD)
             .sort((a, b) => a.description.localeCompare(b.description));
     }
 
@@ -386,7 +389,11 @@ export default class MultiOutputExtension extends Extension {
         this._busy = true;
         try {
             const enabled = this._settings.get_boolean('enabled');
-            const present = new Set(JSON.parse(await pactl('-f', 'json', 'list', 'sinks'))
+            // Real devices only: a virtual sink (node.virtual) in the saved
+            // list must never be combined, or audio would loop through it.
+            const sinks = JSON.parse(await pactl('-f', 'json', 'list', 'sinks'));
+            const present = new Set(sinks
+                .filter(s => s.properties?.['node.virtual'] !== 'true')
                 .map(s => s.name));
             const targets = this._settings.get_strv('selected-sinks')
                 .filter(n => n !== SINK_NAME && present.has(n))
@@ -428,7 +435,7 @@ export default class MultiOutputExtension extends Extension {
             } else if (!enabled && this._restorePending) {
                 this._restorePending = false;
                 const previous = this._settings.get_string('previous-sink');
-                if (present.has(previous))
+                if (sinks.some(s => s.name === previous))
                     await pactl('set-default-sink', previous);
             }
         } finally {
