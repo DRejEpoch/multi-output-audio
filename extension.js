@@ -31,6 +31,12 @@ const REPAIR_LIMIT = 5;
 const REPAIR_WINDOW_MS = 60_000;
 const HEALTH_DEBOUNCE_MS = 700;
 
+// The one place errors are logged, so failures show up in the journal
+// with a recognisable prefix. Routine events use console.debug.
+function logError(e, context = '') {
+    console.error(`[multi-output] ${context}${e?.message ?? e}`);
+}
+
 async function pactl(...args) {
     const proc = Gio.Subprocess.new(['pactl', ...args],
         Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
@@ -323,7 +329,7 @@ export default class MultiOutputExtension extends Extension {
         // it again on unlock (enable() finds the identical module and keeps
         // it). On a real disable (Extensions app, logout) unload it.
         if (!Main.sessionMode.isLocked)
-            this._chain.then(() => unloadOurModules()).catch(e => console.error(`[multi-output] ${e.message}`));
+            this._chain.then(() => unloadOurModules()).catch(e => logError(e));
 
         this._settings = null;
         this._control = null;
@@ -382,7 +388,7 @@ export default class MultiOutputExtension extends Extension {
                 this._applyPending = false;
                 return this._settings ? this._apply() : null;
             })
-            .catch(e => console.error(`[multi-output] ${e.message}`));
+            .catch(e => logError(e));
     }
 
     async _apply() {
@@ -494,7 +500,7 @@ export default class MultiOutputExtension extends Extension {
             proc = Gio.Subprocess.new(['pactl', 'subscribe'],
                 Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE);
         } catch (e) {
-            console.error(`[multi-output] cannot watch audio events: ${e.message}`);
+            logError(e, 'cannot watch audio events: ');
             return;
         }
         const watch = {
@@ -537,7 +543,7 @@ export default class MultiOutputExtension extends Extension {
             this._healthId = 0;
             this._chain = this._chain
                 .then(() => this._checkHealth())
-                .catch(e => console.error(`[multi-output] ${e.message}`));
+                .catch(e => logError(e));
         });
     }
 
@@ -547,7 +553,7 @@ export default class MultiOutputExtension extends Extension {
         if (this._repairs.length >= REPAIR_LIMIT) {
             if (!this._repairGaveUp) {
                 this._repairGaveUp = true;
-                console.warn('[multi-output] another program keeps moving the combined streams; giving up');
+                console.debug('[multi-output] another program keeps moving the combined streams; giving up');
                 Main.notify(SINK_DESCRIPTION,
                     'Another program keeps taking over Multi-Output\'s device streams (EasyEffects? ' +
                     'Add the "output.multi_output_…" streams to its blocklist.) ' +
@@ -596,7 +602,7 @@ export default class MultiOutputExtension extends Extension {
             return;
         }
         this._problemSeen = false;
-        console.warn(`[multi-output] ${problems.join('; ')}; rebuilding`);
+        console.debug(`[multi-output] ${problems.join('; ')}; rebuilding`);
         if (this._allowRepair()) {
             await unloadOurModules();
             this._queueApply();
